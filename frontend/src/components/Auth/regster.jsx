@@ -1,89 +1,146 @@
-// import { useState } from 'react';
-import './auth.css';
-import { Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+
+import { useState } from "react";
+import "./auth.css";
+import { Link, useNavigate } from "react-router-dom";
+import { useForm } from "react-hook-form";
 
 export default function Register() {
+  const navigate = useNavigate();
 
-    const {
-        register,
-        handleSubmit,
-        formState: { errors },
-    } = useForm();
+  const [loading, setLoading] = useState(false);
+  const [serverError, setServerError] = useState("");
 
-    const onSubmit = (data) => {
-        console.log(data);
-    };
-  return(
-    <>
-        <form action="" onSubmit={handleSubmit(onSubmit)}>
-            <div className='container'>
-                <div className="all">
-                    <div className='intro'>
-                        <img src="../src/components/icons/github.png" alt="" />
-                        <div className="greet">
-                        <h1>Create Account</h1>
-                        <p>Please enter your details to sign up</p>
-                        </div>
-                    </div>
-                    <div className="platform">
-                        <button>
-                        <a href=""><img src="../src/components/icons/github.png" alt="" /></a>
-                        </button>
-                        <button>
-                        <img src="../src/components/icons/search.png" alt="" />
-                        </button>
-                        <button>
-                        <img src="../src/components/icons/search.png" alt="" />
-                        </button>
-                    </div>
-                    <div className="separator">
-                        <div className='sep1'></div>
-                        <p>OR</p>
-                        <div className='sep2'></div>
-                    </div>
-                    <div className="input">
-                        <div className="username">
-                        <label htmlFor="username">Username</label>
-                        <input type="text" {...register("username", {
-                            required: "Username is required",
-                            pattern: {
-                                value: 4,
-                                message: "Username requires at least 4 characters"
-                            }
-                        })} id="username" placeholder='Enter your username..' />
-                        {errors.username && <div className='error'>{errors.username.message}</div>}
-                        </div>
-                        <div className="email">
-                        <label htmlFor="email">E-Mail Address</label>
-                        <input {...register("email", {
-                            required: "Email is required",
-                            pattern: {
-                                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                                message: "Please enter a valid email address"
-                            }
-                        })} id="email" placeholder='Enter your email..' />
-                        {errors.email && <div className='error'>{errors.email.message}</div>}
-                        </div>
-                        <div className="password">
-                        <label htmlFor="password">Password</label>
-                        <input type="password" {...register("password", {
-                            required: "Password is required",
-                            pattern: {
-                                value: /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/,
-                                message: "Password must be strong"
-                            }
-                        })} id="password" placeholder='************' />
-                        {errors.password && <div className='error'>{errors.password.message}</div>}
-                        </div>
-                    </div>
-                    <button className='login-btn' type='submit' >sign up</button>
-                    <div className="sign-up">
-                        <p>Already have an account? <Link to="/">Sign In</Link></p>
-                    </div>
-                </div>
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    reset,
+  } = useForm();
+
+  const onSubmit = async (data) => {
+    setLoading(true);
+    setServerError("");
+
+    try {
+      const response = await fetch("http://localhost:3000/api/users/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        setServerError(result.message);
+        return;
+      }
+
+      alert("Account created successfully!");
+
+      reset();
+
+      navigate("/");
+    } catch (error) {
+      setServerError("Unable to connect to the server.");
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="container">
+      <form className="all" onSubmit={handleSubmit(onSubmit)}>
+        <div className="intro">
+            <div className="greet">
+                <h1>Create Account</h1>
+                <p>Please enter your details to sign up</p>
             </div>
+        </div>
+
+        {serverError && (
+          <p className="error" style={{ marginBottom: "15px" }}>
+            {serverError}
+          </p>
+        )}
+
+        <div className="input">
+          <div className="username">
+            <label htmlFor="username">Username</label>
+
+            <input
+              type="text"
+              id="username"
+              placeholder="Enter your username..."
+              {...register("username", {
+                required: "Username is required",
+                minLength: {
+                  value: 4,
+                  message: "Username must be at least 4 characters",
+                },
+              })}
+            />
+
+            {errors.username && (
+              <span className="error">{errors.username.message}</span>
+            )}
+          </div>
+
+          <div className="email">
+            <label htmlFor="email">E-Mail Address</label>
+
+            <input
+              type="email"
+              id="email"
+              placeholder="Enter your email..."
+              {...register("email", {
+                required: "Email is required",
+                pattern: {
+                  value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                  message: "Please enter a valid email address",
+                },
+              })}
+            />
+
+            {errors.email && (
+              <span className="error">{errors.email.message}</span>
+            )}
+          </div>
+
+          <div className="password">
+            <label htmlFor="password">Password</label>
+
+            <input
+              type="password"
+              id="password"
+              placeholder="************"
+              {...register("password", {
+                required: "Password is required"
+              })}
+            />
+
+            {errors.password && (
+              <span className="error">{errors.password.message}</span>
+            )}
+          </div>
+        </div>
+
+        <button
+          className="login-btn"
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? "Creating Account..." : "Sign Up"}
+        </button>
+
+        <div className="sign-up">
+          <p>
+            Already have an account? <Link to="/">Sign In</Link>
+          </p>
+        </div>
       </form>
-    </>
+    </div>
   );
 }
